@@ -98,14 +98,15 @@ jib, spotless). Services declare dependencies versionlessly.
 
 ## 4. Package Layout (per service)
 
-Base package `io.github.taylorone.fhirpipeline.<service>` (matches the GitHub
-org; a one-line rename if you prefer another groupId). Layout is
+Base package `io.github.jordonbyers.fhirpipeline.<service>`, matching the
+GitHub owner `jordon-byers` (Java packages cannot contain hyphens, so it is
+dropped; the Maven groupId uses the same form for consistency). Layout is
 package-by-feature with thin technical seams — three services this small do not
 warrant full hexagonal ceremony, but each external system gets an interface so
 tests can fake it:
 
 ```
-io.github.taylorone.fhirpipeline.ingestion/
+io.github.jordonbyers.fhirpipeline.ingestion/
 ├── IngestionApplication.java
 ├── config/            # @ConfigurationProperties (bucket, FHIR store path), FhirContext bean
 ├── event/             # CloudEvents HTTP endpoint (Eventarc target), event model
