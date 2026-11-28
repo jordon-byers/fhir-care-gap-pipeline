@@ -7,7 +7,7 @@ note in `docs/` — additions that contradict a v1 decision get an explicit
 amendment, the same way the dashboard-hosting and schema-ownership changes
 were recorded.
 
-Suggested order: W0 → W1 → W2. W6 is optional.
+Suggested order: W0 → W1 → W2 → W7. W6 is optional.
 
 > **Scope note:** the ML track, GKE comparison, and Cloud Build workstreams
 > that originally lived here (W3–W5) moved to a companion project — a small,
@@ -80,9 +80,62 @@ records themselves).
 - [ ] Decision record contrasting this use with the original
       Firestore-vs-Cloud-SQL analysis.
 
+## W7 — Care-gap chart-prep agent
+
+An agent placed inside the care-coordination process. For one open gap it
+gathers the patient's context from the FHIR store, explains why the gap is
+open, and drafts an outreach note — written back as a FHIR `Task`
+(`intent=proposal`, `status=draft`) referencing the gap's `DetectedIssue`.
+A care coordinator approves it in the dashboard before anything happens.
+Built hands-on: you write it, AI reviews.
+
+Claude runs through **Vertex AI** (ADC auth — the no-keys rule holds). The
+agent loop is self-hosted on purpose: writing it is the point, and the
+healthcare posture (BAA coverage) argues against hosted agent services here.
+
+**Stage 1 — Workflow baseline (no agent)**
+- [ ] Per-measure fixed fetch of the patient's resources + one Claude call
+      with structured output: gap explanation, cited resource ids, draft note.
+
+**Stage 2 — Agent**
+- [ ] Read-only FHIR search tools; Claude decides what to retrieve. Write
+      the tool loop by hand first, then move to the SDK's Tool Runner.
+- [ ] Patient scope enforced in the tool implementation, never the prompt.
+      Iteration cap / token budget; every tool call logged.
+
+**Stage 3 — MCP server**
+- [ ] Package the FHIR read tools + care-gap API as an MCP server; use the
+      same tools from Claude Code / Claude Desktop.
+
+**Stage 4 — Human-in-the-loop write-back**
+- [ ] Agent creates draft `Task`s only. Dashboard approve → `requested`;
+      reject records a reason. The agent never writes clinical data or
+      contacts anyone.
+
+**Stage 5 — Evals**
+- [ ] Golden set of Synthea patients with known gap reasons.
+- [ ] Programmatic grounding check: every cited resource id exists and
+      supports the claim. Model-graded check only for usefulness.
+- [ ] Prompt-injection test: a poisoned record with instructions in its
+      narrative text. Tool results are data, never instructions.
+- [ ] Stage 1 vs stage 2 on the same set — the agent must beat the
+      workflow to keep it. Eval runs in CI as a regression gate.
+
+**Stage 6 — Nightly operation at scale**
+- [ ] Pub/Sub fan-out over all open gaps; Message Batches API for overnight
+      volume; deterministic `Task` ids so reruns never duplicate proposals.
+- [ ] Dashboard metrics: approval rate, edit rate, escalation rate, cost per
+      approved task (including estimated reviewer time).
+- [ ] Decision record: did the agent earn its cost over the workflow?
+
+**New surface:** tool design, agent loops, MCP, human-in-the-loop design,
+evals, running LLM work in production, Claude on Vertex AI.
+
 ---
 
 ## Cost notes
 
-W1 removes cost (no public IP); W2 and W6 sit in free tier. The standing
-rule remains: stop Cloud SQL when not demoing.
+W1 removes cost (no public IP); W2 and W6 sit in free tier. W7 bills per
+token on Vertex AI: dollars per eval run at Synthea scale, and the Batches API
+halves the nightly stage. The standing rule remains: stop Cloud SQL when not
+demoing.
