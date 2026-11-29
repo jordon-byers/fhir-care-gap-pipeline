@@ -36,7 +36,7 @@ variable "api_image" {
 variable "github_repository" {
   description = "owner/repo allowed to deploy via Workload Identity Federation."
   type        = string
-  default     = "TaylorOne/fhir-care-gap-pipeline"
+  default     = "jordon-byers/fhir-care-gap-pipeline"
 }
 
 variable "dashboard_image" {
