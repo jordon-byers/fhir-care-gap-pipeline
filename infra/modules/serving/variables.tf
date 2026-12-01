@@ -38,3 +38,13 @@ variable "dashboard_image" {
   description = "Dashboard container image; same placeholder-then-CI story as the API image."
   type        = string
 }
+
+variable "network_id" {
+  description = "VPC network ID for Direct VPC egress."
+  type        = string
+}
+
+variable "subnet_id" {
+  description = "Subnet ID for Direct VPC egress."
+  type        = string
+}

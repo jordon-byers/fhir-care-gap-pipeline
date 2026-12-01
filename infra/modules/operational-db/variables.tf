@@ -20,3 +20,8 @@ variable "iam_service_accounts" {
   description = "Service account emails to create as Cloud SQL IAM database users."
   type        = list(string)
 }
+
+variable "network_id" {
+  description = "The ID of the VPC network to which the Cloud SQL instance will be peered."
+  type        = string
+}

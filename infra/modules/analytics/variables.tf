@@ -57,3 +57,13 @@ variable "fhir_store_url" {
   description = "FHIR R4 base URL for DetectedIssue write-back."
   type        = string
 }
+
+variable "network_id" {
+  description = "VPC network ID for Direct VPC egress."
+  type        = string
+}
+
+variable "subnet_id" {
+  description = "Subnet ID for Direct VPC egress."
+  type        = string
+}

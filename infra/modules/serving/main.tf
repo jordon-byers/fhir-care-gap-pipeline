@@ -37,6 +37,14 @@ resource "google_cloud_run_v2_service" "api" {
   template {
     service_account = var.runtime_service_account_email
 
+    vpc_access {
+      network_interfaces {
+        network    = var.network_id
+        subnetwork = var.subnet_id
+      }
+      egress = "PRIVATE_RANGES_ONLY"
+    }
+
     scaling {
       min_instance_count = 0
       max_instance_count = 3
