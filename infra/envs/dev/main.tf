@@ -12,6 +12,8 @@ locals {
     "iam.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "sqladmin.googleapis.com",
+    "servicenetworking.googleapis.com",
+    "compute.googleapis.com",
   ]
 }
 
@@ -82,6 +84,7 @@ locals {
     "?cloudSqlInstance=${module.operational_db.connection_name}",
     "&socketFactory=com.google.cloud.sql.postgres.SocketFactory",
     "&enableIamAuth=true",
+    "&ipTypes=PRIVATE",
   ])
 }
 
@@ -94,6 +97,7 @@ module "operational_db" {
     google_service_account.gap_analysis_runtime.email,
     google_service_account.api_runtime.email,
   ]
+  network_id = module.network.network_id
 
   depends_on = [google_project_service.required]
 }
@@ -108,6 +112,8 @@ module "serving" {
   runtime_service_account_email = google_service_account.api_runtime.email
   db_jdbc_url                   = local.db_jdbc_url
   db_username                   = local.api_db_user
+  network_id                    = module.network.network_id
+  subnet_id                     = module.network.subnet_id
 
   depends_on = [google_project_service.required]
 }
@@ -124,6 +130,8 @@ module "analytics" {
   db_jdbc_url                   = local.db_jdbc_url
   fhir_store_id                 = module.fhir_store.fhir_store_id
   fhir_store_url                = module.fhir_store.fhir_store_url
+  network_id                    = module.network.network_id
+  subnet_id                     = module.network.subnet_id
 
   depends_on = [google_project_service.required]
 }
@@ -139,4 +147,11 @@ module "ingestion" {
   fhir_store_url = module.fhir_store.fhir_store_url
 
   depends_on = [google_project_service.required]
+}
+
+module "network" {
+  source = "../../modules/network"
+
+  region      = var.region
+  subnet_cidr = "10.0.1.0/24"
 }
