@@ -99,4 +99,5 @@ Variables):
 | `infra/` | Terraform: `modules/` (fhir-store, ingestion, analytics, operational-db, serving) + `envs/dev` |
 | `tools/synthea` | Generate synthetic bundles, upload to the ingest bucket |
 | `tools/local` | Drive the local ingestion loop without GCP |
+| `tools/explorer` | Synthea Explorer: local React app for browsing generated patients — population overview and per-patient timelines (`npm run dev`) |
 | `docs/` | Architecture and design records |

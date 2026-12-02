@@ -24,6 +24,10 @@ Dashboard, from `dashboard/`: `npm ci`, then `npx ng build` and
 `npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox` (set
 `CHROME_BIN` if Chrome isn't on the PATH).
 
+Synthea Explorer, from `tools/explorer`: `npm ci`, `npm run dev` (reads
+`../synthea/output/fhir`, or `$SYNTHEA_DIR`), and before committing
+`npx vitest run`, `npx tsc -b`, `npm run lint`.
+
 Terraform, from `infra/envs/dev`: `terraform fmt -recursive ../..`, then
 `terraform init -backend=false && terraform validate`. Don't run
 `terraform apply` — the owner applies after reviewing a plan.
