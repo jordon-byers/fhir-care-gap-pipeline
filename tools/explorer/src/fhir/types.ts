@@ -32,6 +32,12 @@ export interface TimelineEvent {
   category?: string;
   /** Observations: rendered value with unit. */
   value?: string;
+  /**
+   * FHIR reference to the source record, e.g. "Observation/1c2d…". Synthea's
+   * ids survive ingestion (bundle POSTs become PUTs with these ids), so the
+   * same reference resolves in the FHIR store.
+   */
+  ref?: string;
 }
 
 export interface PatientHeader {

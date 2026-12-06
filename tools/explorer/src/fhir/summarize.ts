@@ -79,11 +79,14 @@ export function summarizeBundle(bundle: Bundle): PatientSummary | null {
 
   const resourceCounts: Record<string, number> = {};
   const events: TimelineEvent[] = [];
+  let current: Resource | undefined;
   const push = (kind: EventKind, start: string | undefined, rest: Omit<TimelineEvent, 'kind' | 'start'>) => {
-    if (start) events.push({ kind, start, ...rest });
+    const ref = current?.id ? `${current.resourceType}/${current.id}` : undefined;
+    if (start) events.push({ kind, start, ...rest, ...(ref ? { ref } : {}) });
   };
 
   for (const { resource: r } of resources) {
+    current = r;
     resourceCounts[r.resourceType] = (resourceCounts[r.resourceType] ?? 0) + 1;
     switch (r.resourceType) {
       case 'Encounter': {

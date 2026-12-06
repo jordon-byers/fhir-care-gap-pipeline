@@ -52,6 +52,7 @@ const bundle = {
     {
       resource: {
         resourceType: 'Observation',
+        id: 'o1',
         category: [{ coding: [{ code: 'laboratory' }] }],
         code: { coding: [{ code: '4548-4', display: 'Hemoglobin A1c' }] },
         effectiveDateTime: '2025-11-20T09:33:12-05:00',
@@ -92,6 +93,11 @@ describe('summarizeBundle', () => {
     expect(summary.events.find((e) => e.kind === 'observation')!.value).toBe('7.41 %');
     const starts = summary.events.map((e) => e.start);
     expect(starts).toEqual([...starts].sort());
+  });
+
+  it('keeps a FHIR reference to each source record, when it has an id', () => {
+    expect(summary.events.find((e) => e.kind === 'observation')!.ref).toBe('Observation/o1');
+    expect(summary.events.find((e) => e.kind === 'procedure')!.ref).toBeUndefined();
   });
 
   it('counts every resource type, including ones the timeline skips', () => {
