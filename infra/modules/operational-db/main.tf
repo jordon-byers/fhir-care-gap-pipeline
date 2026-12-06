@@ -29,9 +29,8 @@ resource "google_sql_database_instance" "this" {
     }
 
     ip_configuration {
-      # Public IP with no authorized networks: unreachable directly; the Java
-      # connector tunnels via the Cloud SQL Admin API with IAM auth.
-      ipv4_enabled = true
+      ipv4_enabled    = false
+      private_network = var.network_id
     }
   }
 }
