@@ -68,8 +68,12 @@ class PriorAuthWorkflowTest {
     }
 
     static PriorAuthWorkflow workflow(QuestionnairePrefiller prefiller) {
+        return workflow(prefiller, RunTelemetry.NOOP);
+    }
+
+    static PriorAuthWorkflow workflow(QuestionnairePrefiller prefiller, RunTelemetry telemetry) {
         return new PriorAuthWorkflow(POLICIES, QUESTIONNAIRES, GATE, new PasBundleBuilder(), PAYLOAD_VALIDATOR,
-                new MockPayer(FHIR, POLICIES, CLOCK), FHIR, new RunStore(), CLOCK, prefiller);
+                new MockPayer(FHIR, POLICIES, CLOCK), FHIR, new RunStore(), CLOCK, prefiller, telemetry);
     }
 
     static List<PaState> path(PaRun run) {
