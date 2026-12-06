@@ -102,13 +102,14 @@ describe('review form', () => {
     expect(Object.keys(errors)).toEqual(['hba1c', 'hba1c-date']);
   });
 
-  it('groups issues by item, whole-output issues under ""', () => {
+  it('groups issues by question; whole-output and unknown-item issues go under ""', () => {
     const grouped = issuesByItem([
       { linkId: null, code: 'malformed-output', message: '' },
+      { linkId: 'favourite-colour', code: 'unknown-item', message: '' },
       { linkId: 't2dm', code: 'missing-required', message: '' },
       { linkId: 't2dm', code: 'no-evidence', message: '' },
-    ]);
-    expect(grouped.get('')?.map((i) => i.code)).toEqual(['malformed-output']);
+    ], QUESTIONS);
+    expect(grouped.get('')?.map((i) => i.code)).toEqual(['malformed-output', 'unknown-item']);
     expect(grouped.get('t2dm')).toHaveLength(2);
   });
 });

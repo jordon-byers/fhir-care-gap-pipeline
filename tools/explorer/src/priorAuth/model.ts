@@ -183,11 +183,16 @@ export function editedFromProposal(question: Question, form: FormValues, propose
   return (form[question.linkId] ?? '').trim() !== valueText(question, proposal);
 }
 
-/** Issues keyed by item; issues about the output as a whole go under "". */
-export function issuesByItem(issues: ValidationIssue[]): Map<string, ValidationIssue[]> {
+/**
+ * Issues keyed by question. Issues about the output as a whole, and about
+ * items the questionnaire doesn't have (a hallucinated question has no form
+ * field to sit under), go under "".
+ */
+export function issuesByItem(issues: ValidationIssue[], questions: Question[]): Map<string, ValidationIssue[]> {
+  const known = new Set(questions.map((q) => q.linkId));
   const grouped = new Map<string, ValidationIssue[]>();
   for (const issue of issues) {
-    const key = issue.linkId ?? '';
+    const key = issue.linkId && known.has(issue.linkId) ? issue.linkId : '';
     grouped.set(key, [...(grouped.get(key) ?? []), issue]);
   }
   return grouped;
