@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: prior-auth-service
+  mvc:
+    problemdetails:
+      enabled: true # RFC 7807 error bodies
+
+server:
+  port: ${PORT:8085} # the other services default to 8080; a distinct port runs alongside them
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

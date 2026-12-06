@@ -19,6 +19,7 @@
     <module>services/ingestion-service</module>
     <module>services/gap-analysis-service</module>
     <module>services/care-gap-api</module>
+    <module>services/prior-auth-service</module>
   </modules>
 
   <properties>
