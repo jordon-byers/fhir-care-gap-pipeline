@@ -266,6 +266,49 @@ end-to-end idempotency contract. Closure is modeled as a `mitigation` entry
 carries the measure in a project-local code system. Write-back is a feature
 flag: off by default, on in the dev environment and in the local compose loop.
 
+### 4.2 Prior-authorization workbench (added post-v1)
+
+`services/prior-auth-service` runs a simplified CMS-0057-F prior-authorization
+flow over the synthetic population, shaped after the Da Vinci implementation
+guides: **CRD** (does this order need prior auth?), **DTR** (complete the
+payer's `Questionnaire` from the chart), and **PAS** (submit a FHIR `Claim`
+with `use = preauthorization`, receive a `ClaimResponse`). Its purpose is to
+put an LLM inside a business process the way regulated enterprises do.
+
+Decisions:
+
+- **A bounded state machine, not an agent loop.** Runs move through an
+  explicit graph (`CREATED → COVERAGE_CHECK → PREFILL → VALIDATION →
+  HUMAN_REVIEW → SUBMITTED → APPROVED | DENIED | PENDED`), and illegal
+  transitions throw. The LLM appears in exactly one node, `PREFILL`.
+- **The model never decides.** It extracts questionnaire answers from the
+  chart and cites the records it used. Coverage checks and adjudication are
+  deterministic Java policies, so every denial carries a rule-based reason,
+  as CMS-0057-F requires. A clinician confirms the answers before submission.
+- **Validation gates before anything executes.** Answers are Java records
+  with Bean Validation, then checked against the `Questionnaire` (known link
+  ids, value types, required items). Model output that fails either check
+  routes the run to human review instead of failing it.
+- **Full HAPI validation here, parse-only in ingestion.** Ingestion is
+  high-volume and the FHIR store validates on write, so §2.5 deliberately
+  skips profile validation. Prior-auth submissions are low-volume and leave
+  the system, so the outgoing PAS bundle is validated against the base R4
+  profiles and must have zero errors.
+- **The payer is mocked in-process but crosses a wire boundary.** The PAS
+  bundle is serialized to FHIR JSON and re-parsed by the mock payer, so the
+  contract is the FHIR payload, not shared Java objects.
+- **Gemini on Vertex AI through Spring AI** for the `PREFILL` node, with FHIR
+  read tools as `@Tool` beans also exposed as an MCP server. The model is a
+  configuration value; the evaluation suite picks it, not the tier name.
+- **Run state is in memory in v1.** Fine for a single local instance; a
+  Cloud Run deployment needs it in PostgreSQL (its own schema, owned by this
+  service) because instances scale to zero.
+
+Coverage criteria are illustrative, not any real plan's, and are written to
+match what Synthea generates: its diabetics are well controlled (no HbA1c
+at or above 7% in a 30-patient sample), so the GLP-1 policy checks that an
+HbA1c result is recent rather than that it exceeds a threshold.
+
 ## 5. Cost Envelope (monthly, portfolio-scale)
 
 | Item | Estimate |

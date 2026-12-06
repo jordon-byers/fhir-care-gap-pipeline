@@ -78,7 +78,12 @@ Healthcare API, Postgres on :5433), run a service with
 - **Dashboard colors** (blue = closed, orange = open, light and dark) were
   validated for color-vision deficiency; re-validate before changing them.
   Status is never shown by color alone.
-- **Hands-on roadmap items** (W7) are the owner's learning work: review,
-  explain, and unblock — don't write the implementation unless asked.
+- **The prior-auth LLM step is the owner's hands-on work** (W7 M5): the
+  `QuestionnairePrefiller` implementation, its `@Tool` beans, the MCP server
+  and the Vertex/Gemini wiring. Review, explain, and unblock — don't write it
+  unless asked. The rest of `prior-auth-service` is built with AI.
+- **In `prior-auth-service`, the model never decides.** Coverage and
+  adjudication stay deterministic; model output goes through the validation
+  gate, and failures route to human review rather than failing the run.
 - Synthetic (Synthea) data only. Never add real patient data, tests
   included.

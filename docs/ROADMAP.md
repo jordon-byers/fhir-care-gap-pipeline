@@ -80,62 +80,54 @@ records themselves).
 - [ ] Decision record contrasting this use with the original
       Firestore-vs-Cloud-SQL analysis.
 
-## W7 — Care-gap chart-prep agent
+## W7 — Prior-authorization workbench (agents in a business process)
 
-An agent placed inside the care-coordination process. For one open gap it
-gathers the patient's context from the FHIR store, explains why the gap is
-open, and drafts an outreach note — written back as a FHIR `Task`
-(`intent=proposal`, `status=draft`) referencing the gap's `DetectedIssue`.
-A care coordinator approves it in the dashboard before anything happens.
-Built hands-on: you write it, AI reviews.
+Replaces the earlier chart-prep agent plan: same skills, aimed at a regulated
+payer process. Design in [ARCHITECTURE.md §4.2](./ARCHITECTURE.md). A
+simplified CMS-0057-F flow (CRD → DTR → PAS) as a bounded state machine where
+an LLM pre-fills the payer questionnaire and deterministic rules decide.
 
-Claude runs through **Vertex AI** (ADC auth — the no-keys rule holds). The
-agent loop is self-hosted on purpose: writing it is the point, and the
-healthcare posture (BAA coverage) argues against hosted agent services here.
+**Ownership split.** The deterministic system is built with AI; the LLM step
+is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
 
-**Stage 1 — Workflow baseline (no agent)**
-- [ ] Per-measure fixed fetch of the patient's resources + one Claude call
-      with structured output: gap explanation, cited resource ids, draft note.
+**M1 — Deterministic core** *(built with AI)*
+- [ ] State machine with enforced transitions; CRD coverage policies;
+      FHIR `Questionnaire`s; answer validation; PAS bundle built and
+      validated with HAPI; mock payer adjudication; REST API.
 
-**Stage 2 — Agent**
-- [ ] Read-only FHIR search tools; Claude decides what to retrieve. Write
-      the tool loop by hand first, then move to the SDK's Tool Runner.
-- [ ] Patient scope enforced in the tool implementation, never the prompt.
-      Iteration cap / token budget; every tool call logged.
+**M2 — Validation gate + stubbed LLM** *(built with AI)*
+- [ ] Structural and semantic validation of pre-fill output; fixture-backed
+      stub pre-filler, including deliberately malformed output that must
+      route to human review.
 
-**Stage 3 — MCP server**
-- [ ] Package the FHIR read tools + care-gap API as an MCP server; use the
-      same tools from Claude Code / Claude Desktop.
+**M3 — Run inspector in the Synthea Explorer** *(built with AI)*
+- [ ] Order a prior auth from a patient's timeline; review and confirm
+      answers; see the state graph, tool calls, validation and outcome.
 
-**Stage 4 — Human-in-the-loop write-back**
-- [ ] Agent creates draft `Task`s only. Dashboard approve → `requested`;
-      reject records a reason. The agent never writes clinical data or
-      contacts anyone.
+**M4 — Tracing** *(built with AI)*
+- [ ] OpenTelemetry spans per transition, model call and tool call; Jaeger
+      locally, Cloud Trace in GCP.
 
-**Stage 5 — Evals**
-- [ ] Golden set of Synthea patients with known gap reasons.
-- [ ] Programmatic grounding check: every cited resource id exists and
-      supports the claim. Model-graded check only for usefulness.
-- [ ] Prompt-injection test: a poisoned record with instructions in its
-      narrative text. Tool results are data, never instructions.
-- [ ] Stage 1 vs stage 2 on the same set — the agent must beat the
-      workflow to keep it. Eval runs in CI as a regression gate.
+**M5 — The LLM step** *(hands-on)*
+- [ ] Spring AI + Gemini on Vertex AI implementing `QuestionnairePrefiller`.
+- [ ] Read-only FHIR tools as `@Tool` beans; patient scope enforced in the
+      tool, never the prompt. Expose the same tools as an MCP server.
+- [ ] Every answer cites the FHIR resources it came from.
 
-**Stage 6 — Nightly operation at scale**
-- [ ] Pub/Sub fan-out over all open gaps; Message Batches API for overnight
-      volume; deterministic `Task` ids so reruns never duplicate proposals.
-- [ ] Dashboard metrics: approval rate, edit rate, escalation rate, cost per
-      approved task (including estimated reviewer time).
-- [ ] Decision record: did the agent earn its cost over the workflow?
+**M6 — Evals** *(harness built with AI, tuned hands-on)*
+- [ ] JUnit 5 golden set from real Synthea patients, with ground truth
+      computed from the chart: schema conformity, answer accuracy, citations
+      that resolve, latency budget, malformed output → human review.
+- [ ] Stubbed-model run in CI; live-model run opt-in. Use it to pick the
+      cheapest Gemini model that passes.
 
-**New surface:** tool design, agent loops, MCP, human-in-the-loop design,
-evals, running LLM work in production, Claude on Vertex AI.
+**New surface:** bounded agent design, Spring AI tool calling, MCP,
+human-in-the-loop design, OpenTelemetry, evals, Da Vinci CRD/DTR/PAS.
 
 ---
 
 ## Cost notes
 
 W1 removes cost (no public IP); W2 and W6 sit in free tier. W7 bills per
-token on Vertex AI: dollars per eval run at Synthea scale, and the Batches API
-halves the nightly stage. The standing rule remains: stop Cloud SQL when not
-demoing.
+token on Vertex AI: cents to dollars per eval run at Synthea scale. The
+standing rule remains: stop Cloud SQL when not demoing.
