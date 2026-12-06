@@ -4,6 +4,8 @@ import type { EventKind, PatientHeader, PatientSummary } from '../fhir/types.ts'
 import { LANES, showOnLane } from '../lanes.ts';
 import { describeAge } from '../format.ts';
 import { fmtDay, toMs } from '../timeline/layout.ts';
+import { indexByRef } from '../priorAuth/model.ts';
+import { PriorAuthPanel } from './priorAuth/PriorAuthPanel.tsx';
 import { RecordsTable } from './RecordsTable.tsx';
 import { Timeline } from './Timeline.tsx';
 
@@ -12,6 +14,7 @@ export function PatientView({ header }: { header: PatientHeader }) {
   const [error, setError] = useState<string | null>(null);
   const [showFindings, setShowFindings] = useState(false);
   const [lane, setLane] = useState<EventKind>('condition');
+  const [view, setView] = useState<'timeline' | 'prior-auth'>('timeline');
 
   useEffect(() => {
     getJson<PatientSummary>(`/api/patients/${encodeURIComponent(header.id)}`).then(setSummary, (e: Error) =>
@@ -24,6 +27,7 @@ export function PatientView({ header }: { header: PatientHeader }) {
     () => summary?.events.filter((e) => e.kind === lane && showOnLane(e.kind, e.category, showFindings)) ?? [],
     [summary, lane, showFindings],
   );
+  const index = useMemo(() => indexByRef(summary?.events ?? []), [summary]);
   const totalResources = summary ? Object.values(summary.resourceCounts).reduce((a, b) => a + b, 0) : 0;
 
   return (
@@ -42,12 +46,18 @@ export function PatientView({ header }: { header: PatientHeader }) {
         )}
       </header>
 
-      <label className="toggle">
-        <input type="checkbox" checked={showFindings} onChange={(e) => setShowFindings(e.target.checked)} />
-        Include social findings and situations on the Conditions lane (employment, stress, medication reviews…)
-      </label>
+      <div className="segmented view-switch" role="tablist" aria-label="Patient view">
+        <button role="tab" aria-selected={view === 'timeline'} onClick={() => setView('timeline')}>
+          Timeline
+        </button>
+        <button role="tab" aria-selected={view === 'prior-auth'} onClick={() => setView('prior-auth')}>
+          Prior auth
+        </button>
+      </div>
 
-      {error ? (
+      {view === 'prior-auth' ? (
+        <PriorAuthPanel patientId={header.id} index={index} />
+      ) : error ? (
         <div className="notice" role="alert">
           {error}
         </div>
@@ -55,6 +65,10 @@ export function PatientView({ header }: { header: PatientHeader }) {
         <p className="muted">Loading timeline…</p>
       ) : (
         <>
+          <label className="toggle">
+            <input type="checkbox" checked={showFindings} onChange={(e) => setShowFindings(e.target.checked)} />
+            Include social findings and situations on the Conditions lane (employment, stress, medication reviews…)
+          </label>
           <Timeline patient={summary} showFindings={showFindings} activeLane={lane} onLaneSelect={setLane} />
           <RecordsTable
             key={lane}
