@@ -24,7 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/prior-auth")
 public class PriorAuthController {
 
-    public record StartRun(@NotBlank String patientId, @NotBlank String serviceCode) {
+    /**
+     * @param stubScenario optional; picks the fixture stub's canned output (e.g. {@code malformed-json})
+     *                     when the {@code stub-prefill} profile is active, ignored otherwise
+     */
+    public record StartRun(@NotBlank String patientId, @NotBlank String serviceCode, String stubScenario) {
     }
 
     public record ServiceView(String code, String display, boolean priorAuthRequired, String summary, String detail,
@@ -65,7 +69,7 @@ public class PriorAuthController {
 
     @PostMapping("/runs")
     public ResponseEntity<RunView> start(@Valid @RequestBody StartRun request) {
-        PaRun run = workflow.start(request.patientId(), request.serviceCode());
+        PaRun run = workflow.start(request.patientId(), request.serviceCode(), request.stubScenario());
         return ResponseEntity.created(URI.create("/api/prior-auth/runs/" + run.id())).body(view(run));
     }
 

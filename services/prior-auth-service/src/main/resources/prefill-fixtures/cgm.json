@@ -1,0 +1,21 @@
+{
+  "answers": [
+    {
+      "linkId": "diabetes-diagnosis",
+      "valueBoolean": true,
+      "evidence": ["Condition/stub-t2dm-diagnosis"],
+      "rationale": "Active problem-list entry for type 2 diabetes mellitus."
+    },
+    {
+      "linkId": "insulin-therapy",
+      "valueBoolean": true,
+      "evidence": ["MedicationRequest/stub-insulin-glargine"],
+      "rationale": "Active insulin glargine prescription."
+    },
+    {
+      "linkId": "insulin-start-date",
+      "valueDate": "{{today-400d}}",
+      "evidence": ["MedicationRequest/stub-insulin-glargine"]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "answers": [
+    {
+      "linkId": "t2dm-diagnosis",
+      "valueBoolean": true,
+      "evidence": ["Condition/stub-t2dm-diagnosis"],
+      "rationale": "Active problem-list entry for type 2 diabetes mellitus."
+    },
+    {
+      "linkId": "metformin-trial",
+      "valueBoolean": true,
+      "evidence": ["MedicationRequest/stub-metformin-500mg"],
+      "rationale": "Metformin 500 mg prescribed and filled for over a year."
+    },
+    {
+      "linkId": "latest-hba1c",
+      "valueDecimal": 6.3,
+      "evidence": ["Observation/stub-hba1c-latest"],
+      "rationale": "Most recent hemoglobin A1c result."
+    },
+    {
+      "linkId": "latest-hba1c-date",
+      "valueDate": "{{today-40d}}",
+      "evidence": ["Observation/stub-hba1c-latest"]
+    }
+  ]
+}
