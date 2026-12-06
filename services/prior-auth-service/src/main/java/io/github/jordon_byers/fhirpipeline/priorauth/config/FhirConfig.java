@@ -3,6 +3,7 @@ package io.github.jordon_byers.fhirpipeline.priorauth.config;
 import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.context.support.DefaultProfileValidationSupport;
 import ca.uhn.fhir.validation.FhirValidator;
+import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.QuestionnaireRegistry;
 import java.time.Clock;
 import org.hl7.fhir.common.hapi.validation.support.CommonCodeSystemsTerminologyService;
 import org.hl7.fhir.common.hapi.validation.support.InMemoryTerminologyServerValidationSupport;
@@ -30,8 +31,12 @@ public class FhirConfig {
      * startup, paid once.
      */
     @Bean
-    public FhirValidator fhirValidator(FhirContext fhirContext) {
+    public FhirValidator fhirValidator(FhirContext fhirContext, QuestionnaireRegistry questionnaires) {
+        // The payer questionnaires are resolvable so the validator can check
+        // each outgoing QuestionnaireResponse against its Questionnaire: a
+        // second, independent check of the answers, beside AnswerValidator.
         ValidationSupportChain support = new ValidationSupportChain(
+                new QuestionnaireValidationSupport(fhirContext, questionnaires),
                 new DefaultProfileValidationSupport(fhirContext),
                 new CommonCodeSystemsTerminologyService(fhirContext),
                 new InMemoryTerminologyServerValidationSupport(fhirContext),

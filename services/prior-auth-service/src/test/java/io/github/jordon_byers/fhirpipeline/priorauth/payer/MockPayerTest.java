@@ -57,7 +57,7 @@ class MockPayerTest {
 
         assertThat(decision.outcome()).isEqualTo(Outcome.APPROVED);
         assertThat(decision.authorizationNumber()).matches("PA-[0-9A-F]{8}");
-        FhirPayloadValidator validator = new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR));
+        FhirPayloadValidator validator = new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR, new QuestionnaireRegistry(FHIR)));
         assertThat(validator.validate(FHIR.newJsonParser().parseResource(ClaimResponse.class, response)).errors())
                 .isEmpty();
     }

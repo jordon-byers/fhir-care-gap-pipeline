@@ -40,7 +40,7 @@ class PriorAuthWorkflowTest {
     static final CoveragePolicies POLICIES = new CoveragePolicies(
             List.of(new Glp1ReceptorAgonistPolicy(), new ContinuousGlucoseMonitorPolicy(), new ScreeningColonoscopyPolicy()),
             QUESTIONNAIRES);
-    static final FhirPayloadValidator PAYLOAD_VALIDATOR = new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR));
+    static final FhirPayloadValidator PAYLOAD_VALIDATOR = new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR, new QuestionnaireRegistry(FHIR)));
     static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T15:00:00Z"), ZoneOffset.UTC);
     static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
 

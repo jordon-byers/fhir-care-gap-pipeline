@@ -27,7 +27,7 @@ class PasBundleBuilderTest {
 
     static final FhirContext FHIR = FhirContext.forR4();
     static final FhirPayloadValidator VALIDATOR =
-            new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR));
+            new FhirPayloadValidator(new FhirConfig().fhirValidator(FHIR, new QuestionnaireRegistry(FHIR)));
     static final QuestionnaireRegistry QUESTIONNAIRES = new QuestionnaireRegistry(FHIR);
     static final Instant CREATED = Instant.parse("2026-12-01T15:00:00Z");
 
@@ -62,6 +62,28 @@ class PasBundleBuilderTest {
         assertThat(report.errors())
                 .anySatisfy(e -> assertThat(e).contains("Claim.status"))
                 .anySatisfy(e -> assertThat(e).contains("Claim.insurance"));
+    }
+
+    @Test
+    void validatorResolvesThePayerQuestionnaire() {
+        FhirPayloadValidator.Report report = VALIDATOR.validate(glp1Bundle("run-1"));
+
+        assertThat(report.warnings()).noneSatisfy(w -> assertThat(w).contains("could not be resolved"));
+    }
+
+    @Test
+    void validatorChecksAnswersAgainstTheQuestionnaireIndependently() {
+        Bundle bundle = glp1Bundle("run-1");
+        QuestionnaireResponse response = (QuestionnaireResponse) bundle.getEntry().getLast().getResource();
+        // Bypass AnswerValidator: a text answer to a boolean question, and a required item removed.
+        response.getItem().getFirst().getAnswerFirstRep().setValue(new org.hl7.fhir.r4.model.StringType("yes"));
+        response.getItem().remove(1);
+
+        FhirPayloadValidator.Report report = VALIDATOR.validate(bundle);
+
+        assertThat(report.errors())
+                .anySatisfy(e -> assertThat(e).contains("item[0]").contains("must be of the type boolean"))
+                .anySatisfy(e -> assertThat(e).contains("required item 'metformin-trial'"));
     }
 
     @Test
