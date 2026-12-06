@@ -64,9 +64,26 @@
       <artifactId>spring-cloud-gcp-logging</artifactId>
     </dependency>
 
+    <!-- Tracing: Micrometer Observation API bridged to OpenTelemetry, exported
+         over OTLP. Spring AI instruments model and tool calls with the same
+         API, so its spans nest under the workflow's. -->
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-tracing-bridge-otel</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-exporter-otlp</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-observation-test</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

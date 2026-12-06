@@ -25,3 +25,13 @@ services:
       POSTGRES_DB: caregaps
       POSTGRES_USER: caregap
       POSTGRES_PASSWORD: caregap
+
+  # Trace UI for services that export over OTLP (prior-auth-service with the
+  # jaeger profile). In-memory storage: traces vanish on restart. UI on :16686,
+  # OTLP over HTTP on :4318 and gRPC on :4317.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"

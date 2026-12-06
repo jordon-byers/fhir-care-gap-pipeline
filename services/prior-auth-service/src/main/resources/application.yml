@@ -9,6 +9,12 @@ server:
   port: ${PORT:8085} # the other services default to 8080; a distinct port runs alongside them
 
 management:
+  tracing:
+    sampling:
+      # Prior auth is low-volume and every run is an auditable decision, so
+      # trace all of them. Export is off unless a profile sets an endpoint
+      # (application-jaeger.yml).
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
   endpoints:
     web:
       exposure:
