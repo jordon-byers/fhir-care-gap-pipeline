@@ -163,6 +163,7 @@ against the real dev project.**
 | FHIR store | **HAPI FHIR JPA server container** as a local stand-in — it speaks the same FHIR R4 REST API, so `FhirStoreClient` pointed at `localhost:8080/fhir` exercises real bundle semantics. (No official Healthcare API emulator exists.) |
 | GCS events | Ingestion's Eventarc endpoint is plain HTTP+CloudEvents; a `curl`/script posts a synthetic event referencing a local file path via a `local` profile storage reader |
 | BigQuery | **No credible emulator** — honest gap. `BigQueryMeasureRunner` sits behind an interface; unit tests fake it, and a small failsafe integration-test suite (`-Pintegration-gcp`) runs the real measure SQL against the dev dataset with Synthea data. Measure SQL correctness is validated where it actually runs. |
+| Cloud Trace | **Jaeger** in `docker-compose.yml`: services export OTLP, which both accept, so local traces have the same spans and attributes (added in W7 M4; only `prior-auth-service` traces so far) |
 | Pub/Sub | Push subscription = HTTP POST; local `curl` with a Pub/Sub-shaped envelope. (The official Pub/Sub emulator exists if we later need pull semantics.) |
 
 Day-one loop: `docker compose up` (Postgres + HAPI stand-in) → `mvn
@@ -174,6 +175,10 @@ Spring profiles: `local` (compose endpoints, no GCP creds needed except for the
 optional BigQuery integration tests) and `gcp` (ADC, real endpoints). No
 `dev`/`staging`/`prod` profile proliferation — environment differences live in
 environment variables, not code.
+*(Amended in W7: `prior-auth-service` adds two opt-in profiles that combine
+with these, `stub-prefill` (the fixture model stub) and `jaeger` (OTLP
+export to the local Jaeger). They switch on a capability rather than
+describe an environment, so the rule against environment profiles stands.)*
 
 ## 8. Testing Strategy (summary)
 

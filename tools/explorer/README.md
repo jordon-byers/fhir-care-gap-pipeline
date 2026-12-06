@@ -59,7 +59,12 @@ shows:
   validation gate's issues. Kept proposals are submitted with their
   citations; edited ones without;
 - after confirming: proposed vs confirmed answers, the payer's decision with
-  its rule-based reasons, and the PAS request bundle and `ClaimResponse`.
+  its rule-based reasons, and the PAS request bundle and `ClaimResponse`;
+- a **Traces in Jaeger** link to both of the run's traces (start and
+  review). Run `docker compose up -d jaeger` from the repo root and add the
+  `jaeger` profile to the service
+  (`-Dspring-boot.run.profiles=stub-prefill,jaeger`); point the link
+  elsewhere with `VITE_JAEGER_URL`.
 
 With `stub-prefill`, a "stub model behaviour" picker replays the model
 failures the gate must catch (malformed JSON, schema violations, invented

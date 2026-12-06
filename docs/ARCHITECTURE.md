@@ -307,6 +307,25 @@ Decisions:
 - **Gemini on Vertex AI through Spring AI** for the `PREFILL` node, with FHIR
   read tools as `@Tool` beans also exposed as an MCP server. The model is a
   configuration value; the evaluation suite picks it, not the tier name.
+- **Traces through the Micrometer Observation API, bridged to
+  OpenTelemetry and exported over OTLP.** Spring AI instruments model and
+  tool calls with the same API, so they nest under the workflow's spans
+  without glue code. Each entry point is one span (`pa.start`, `pa.review`)
+  whose events are the run's transitions; its children are the work done in
+  each state (`pa.coverage_check`, `pa.prefill`, `pa.validation`,
+  `pa.pas.build`, `pa.pas.validate`, `pa.payer.submit`). A span per
+  transition was rejected: transitions take no time, so those spans would be
+  empty. Attributes carry the run id and facts about the process (service,
+  pre-filler, gate result, issue codes, outcome), **never patient
+  identifiers, answers, notes or model output**: traces leave the boundary
+  that protects clinical data, and the run id joins a trace to the run
+  record. Answers the clinician must fix (422) aren't recorded as errors.
+  Locally, traces go to Jaeger. Cloud Trace export is deferred until the
+  service is deployed (below); the plan is to send the same OTLP stream
+  without keys, either through a Collector sidecar on Cloud Run with
+  Google's exporter running as the service's identity
+  (`roles/cloudtrace.agent`), or straight to Google's OTLP endpoint with an
+  ADC token. Choose then, from the current Google docs.
 - **Run state is in memory in v1.** Fine for a single local instance; a
   Cloud Run deployment needs it in PostgreSQL (its own schema, owned by this
   service) because instances scale to zero.

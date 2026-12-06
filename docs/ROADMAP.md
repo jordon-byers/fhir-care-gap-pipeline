@@ -117,14 +117,27 @@ is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
       through tracing (M4) rather than the run record.
 
 **M4 — Tracing** *(built with AI)*
-- [ ] OpenTelemetry spans per transition, model call and tool call; Jaeger
-      locally, Cloud Trace in GCP.
+- [x] Spans per entry point and per state's work, with transitions as span
+      events; OTLP export to Jaeger locally (`jaeger` profile, compose
+      service); no patient data in traces. Model and tool calls nest under
+      `pa.prefill` once M5 makes them through Spring AI (tested with
+      simulated observations).
+- [x] Trace link from each run in the run inspector.
+- [x] Fixed a finding: the first PAS validation after startup took 3.5 s
+      (HAPI loading profiles); the validator now warms up before the port
+      opens.
+- [ ] Cloud Trace export, with the service's Cloud Run deployment (which
+      first needs run state in PostgreSQL). See ARCHITECTURE.md §4.2.
 
 **M5 — The LLM step** *(hands-on)*
 - [ ] Spring AI + Gemini on Vertex AI implementing `QuestionnairePrefiller`.
 - [ ] Read-only FHIR tools as `@Tool` beans; patient scope enforced in the
       tool, never the prompt. Expose the same tools as an MCP server.
 - [ ] Every answer cites the FHIR resources it came from.
+- Tracing needs nothing extra: call the model on the request thread inside
+  `prefill()` and Spring AI's spans nest under `pa.prefill`. Keep Spring
+  AI's prompt and completion content out of observations (it's off by
+  default), for the same reason the workflow's spans carry no patient data.
 
 **M6 — Evals** *(harness built with AI, tuned hands-on)*
 - [ ] JUnit 5 golden set from real Synthea patients, with ground truth

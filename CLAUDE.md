@@ -33,7 +33,7 @@ Terraform, from `infra/envs/dev`: `terraform fmt -recursive ../..`, then
 `terraform apply` — the owner applies after reviewing a plan.
 
 Local loop: `docker compose up -d` (HAPI FHIR on :8090 standing in for the
-Healthcare API, Postgres on :5433), run a service with
+Healthcare API, Postgres on :5433, Jaeger UI on :16686), run a service with
 `mvn spring-boot:run -Dspring-boot.run.profiles=local`, feed it with
 `tools/local/ingest-local.sh`.
 
