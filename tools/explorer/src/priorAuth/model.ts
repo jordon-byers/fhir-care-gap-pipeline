@@ -225,3 +225,20 @@ export function resolveCitation(
       : `${type} records aren't summarized by the explorer`,
   };
 }
+
+// ---- traces ----------------------------------------------------------------
+
+/**
+ * Jaeger search for every trace of one run. A run spans two requests (start,
+ * then review), so two traces; their workflow spans share the pa.run.id
+ * attribute, which Jaeger's tag search matches.
+ */
+export function jaegerRunSearchUrl(base: string, runId: string): string {
+  const params = new URLSearchParams({
+    service: 'prior-auth-service',
+    tags: JSON.stringify({ 'pa.run.id': runId }),
+    lookback: '2d',
+    limit: '20',
+  });
+  return `${base.replace(/\/+$/, '')}/search?${params}`;
+}

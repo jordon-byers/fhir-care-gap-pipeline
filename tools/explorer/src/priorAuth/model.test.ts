@@ -10,6 +10,7 @@ import {
   indexByRef,
   initialForm,
   issuesByItem,
+  jaegerRunSearchUrl,
   nodeBox,
   resolveCitation,
   stateLabel,
@@ -133,5 +134,14 @@ describe('citations', () => {
       ok: false,
       reason: "DiagnosticReport records aren't summarized by the explorer",
     });
+  });
+});
+
+describe('traces', () => {
+  it('searches Jaeger for every trace of a run by its run-id attribute', () => {
+    const url = new URL(jaegerRunSearchUrl('http://localhost:16686/', 'run-1'));
+    expect(url.origin + url.pathname).toBe('http://localhost:16686/search');
+    expect(url.searchParams.get('service')).toBe('prior-auth-service');
+    expect(JSON.parse(url.searchParams.get('tags')!)).toEqual({ 'pa.run.id': 'run-1' });
   });
 });

@@ -1,5 +1,5 @@
 import type { TimelineEvent } from '../../fhir/types.ts';
-import { stateLabel } from '../../priorAuth/model.ts';
+import { jaegerRunSearchUrl, stateLabel } from '../../priorAuth/model.ts';
 import type { Answer, Graph, Question, Run } from '../../priorAuth/types.ts';
 import { IssueList } from './IssueList.tsx';
 import { Proposal, ReviewForm } from './ReviewForm.tsx';
@@ -11,6 +11,9 @@ interface Props {
   index: Map<string, TimelineEvent>;
   onChange: (run: Run) => void;
 }
+
+/** Where the service's traces are browsable; the service exports them with its jaeger profile. */
+const JAEGER_URL: string = import.meta.env.VITE_JAEGER_URL ?? 'http://localhost:16686';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 });
@@ -25,7 +28,10 @@ export function RunInspector({ run, graph, index, onChange }: Props) {
           {run.service.display} <span className={`badge state-${run.stateKind.toLowerCase()}`}>{stateLabel(run.state)}</span>
         </h2>
         <p className="muted small">
-          Run <code>{run.id.slice(0, 8)}</code> · started {new Date(run.createdAt).toLocaleString()}
+          Run <code>{run.id.slice(0, 8)}</code> · started {new Date(run.createdAt).toLocaleString()} ·{' '}
+          <a href={jaegerRunSearchUrl(JAEGER_URL, run.id)} target="_blank" rel="noreferrer" title="Needs prior-auth-service running with the jaeger profile">
+            Traces in Jaeger ↗
+          </a>
         </p>
       </header>
 
