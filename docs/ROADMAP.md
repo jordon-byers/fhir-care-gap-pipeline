@@ -109,8 +109,12 @@ is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
       independently of `AnswerValidator`.
 
 **M3 — Run inspector in the Synthea Explorer** *(built with AI)*
-- [ ] Order a prior auth from a patient's timeline; review and confirm
-      answers; see the state graph, tool calls, validation and outcome.
+- [x] Order a prior auth from a patient's page; review and confirm
+      answers with each proposal's citations checked against the chart;
+      see the state graph, history, validation issues, raw model output,
+      outcome and PAS payloads.
+- [ ] Tool calls and model spans: they don't exist until M5, and arrive
+      through tracing (M4) rather than the run record.
 
 **M4 — Tracing** *(built with AI)*
 - [ ] OpenTelemetry spans per transition, model call and tool call; Jaeger
