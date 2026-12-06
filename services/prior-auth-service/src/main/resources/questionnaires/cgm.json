@@ -1,0 +1,31 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "cgm",
+  "url": "https://github.com/jordon-byers/fhir-care-gap-pipeline/Questionnaire/cgm",
+  "version": "1",
+  "name": "ContinuousGlucoseMonitorPriorAuth",
+  "title": "Continuous glucose monitor: prior authorization documentation",
+  "status": "active",
+  "subjectType": ["Patient"],
+  "description": "Illustrative coverage documentation for a continuous glucose monitor. Not any real plan's criteria.",
+  "item": [
+    {
+      "linkId": "diabetes-diagnosis",
+      "text": "Does the patient have a documented diagnosis of diabetes mellitus (type 1 or type 2)?",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "linkId": "insulin-therapy",
+      "text": "Is the patient currently treated with insulin?",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "linkId": "insulin-start-date",
+      "text": "When was insulin first prescribed?",
+      "type": "date",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "resourceType": "Questionnaire",
+  "id": "glp1-ra",
+  "url": "https://github.com/jordon-byers/fhir-care-gap-pipeline/Questionnaire/glp1-ra",
+  "version": "1",
+  "name": "Glp1ReceptorAgonistPriorAuth",
+  "title": "GLP-1 receptor agonist: prior authorization documentation",
+  "status": "active",
+  "subjectType": ["Patient"],
+  "description": "Illustrative coverage documentation for a GLP-1 receptor agonist in type 2 diabetes. Not any real plan's criteria.",
+  "item": [
+    {
+      "linkId": "t2dm-diagnosis",
+      "text": "Does the patient have a documented diagnosis of type 2 diabetes mellitus?",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "linkId": "metformin-trial",
+      "text": "Has the patient been prescribed metformin before this request?",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "linkId": "latest-hba1c",
+      "text": "Most recent hemoglobin A1c result (%)",
+      "type": "decimal",
+      "required": true
+    },
+    {
+      "linkId": "latest-hba1c-date",
+      "text": "Date of the most recent hemoglobin A1c result",
+      "type": "date",
+      "required": true
+    }
+  ]
+}
