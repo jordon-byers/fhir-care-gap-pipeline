@@ -10,16 +10,17 @@ import io.github.jordon_byers.fhirpipeline.priorauth.pas.PasBundleBuilder;
 import io.github.jordon_byers.fhirpipeline.priorauth.payer.PayerClient;
 import io.github.jordon_byers.fhirpipeline.priorauth.payer.PayerDecision;
 import io.github.jordon_byers.fhirpipeline.priorauth.payer.PayerRejectedException;
+import io.github.jordon_byers.fhirpipeline.priorauth.prefill.AnswerSchema;
+import io.github.jordon_byers.fhirpipeline.priorauth.prefill.QuestionnairePrefiller;
+import io.github.jordon_byers.fhirpipeline.priorauth.prefill.QuestionnairePrefiller.PrefillRequest;
+import io.github.jordon_byers.fhirpipeline.priorauth.prefill.ValidationGate;
 import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.AnswerSet;
-import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.AnswerValidator;
 import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.QuestionnaireRegistry;
 import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.ValidationIssue;
-import io.github.jordon_byers.fhirpipeline.priorauth.workflow.QuestionnairePrefiller.PrefillRequest;
 import io.github.jordon_byers.fhirpipeline.priorauth.workflow.WorkflowExceptions.InvalidAnswersException;
 import io.github.jordon_byers.fhirpipeline.priorauth.workflow.WorkflowExceptions.RunNotFoundException;
 import io.github.jordon_byers.fhirpipeline.priorauth.workflow.WorkflowExceptions.RunStateConflictException;
 import io.github.jordon_byers.fhirpipeline.priorauth.workflow.WorkflowExceptions.UnknownServiceException;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -50,9 +51,11 @@ public class PriorAuthWorkflow {
     private static final Logger log = LoggerFactory.getLogger(PriorAuthWorkflow.class);
 
     private final CoveragePolicies policies;
+    /** Raw model output kept on the run for the inspector, capped so a runaway model can't bloat memory. */
+    static final int MAX_RAW_OUTPUT_CHARS = 32_000;
+
     private final QuestionnaireRegistry questionnaires;
-    private final AnswerValidator answerValidator;
-    private final Validator beanValidator;
+    private final ValidationGate gate;
     private final PasBundleBuilder pasBuilder;
     private final FhirPayloadValidator payloadValidator;
     private final PayerClient payer;
@@ -63,22 +66,19 @@ public class PriorAuthWorkflow {
 
     /** Spring's constructor: uses the registered pre-filler, or {@link QuestionnairePrefiller#NONE}. */
     @Autowired
-    public PriorAuthWorkflow(CoveragePolicies policies, QuestionnaireRegistry questionnaires,
-            AnswerValidator answerValidator, Validator beanValidator, PasBundleBuilder pasBuilder,
-            FhirPayloadValidator payloadValidator, PayerClient payer, FhirContext fhir, RunStore store, Clock clock,
-            ObjectProvider<QuestionnairePrefiller> prefillers) {
-        this(policies, questionnaires, answerValidator, beanValidator, pasBuilder, payloadValidator, payer, fhir,
-                store, clock, prefillers.getIfAvailable(() -> QuestionnairePrefiller.NONE));
+    public PriorAuthWorkflow(CoveragePolicies policies, QuestionnaireRegistry questionnaires, ValidationGate gate,
+            PasBundleBuilder pasBuilder, FhirPayloadValidator payloadValidator, PayerClient payer, FhirContext fhir,
+            RunStore store, Clock clock, ObjectProvider<QuestionnairePrefiller> prefillers) {
+        this(policies, questionnaires, gate, pasBuilder, payloadValidator, payer, fhir, store, clock,
+                prefillers.getIfAvailable(() -> QuestionnairePrefiller.NONE));
     }
 
-    PriorAuthWorkflow(CoveragePolicies policies, QuestionnaireRegistry questionnaires,
-            AnswerValidator answerValidator, Validator beanValidator, PasBundleBuilder pasBuilder,
-            FhirPayloadValidator payloadValidator, PayerClient payer, FhirContext fhir, RunStore store, Clock clock,
-            QuestionnairePrefiller prefiller) {
+    PriorAuthWorkflow(CoveragePolicies policies, QuestionnaireRegistry questionnaires, ValidationGate gate,
+            PasBundleBuilder pasBuilder, FhirPayloadValidator payloadValidator, PayerClient payer, FhirContext fhir,
+            RunStore store, Clock clock, QuestionnairePrefiller prefiller) {
         this.policies = policies;
         this.questionnaires = questionnaires;
-        this.answerValidator = answerValidator;
-        this.beanValidator = beanValidator;
+        this.gate = gate;
         this.pasBuilder = pasBuilder;
         this.payloadValidator = payloadValidator;
         this.payer = payer;
@@ -89,8 +89,16 @@ public class PriorAuthWorkflow {
         log.info("Prior-auth pre-fill step: {}", prefiller.name());
     }
 
-    /** CREATED → COVERAGE_CHECK → (NO_PA_REQUIRED | PREFILL → [VALIDATION →] HUMAN_REVIEW). */
     public PaRun start(String patientId, String serviceCode) {
+        return start(patientId, serviceCode, null);
+    }
+
+    /**
+     * CREATED → COVERAGE_CHECK → (NO_PA_REQUIRED | PREFILL → [VALIDATION →] HUMAN_REVIEW).
+     *
+     * @param stubScenario passed through to the pre-filler; only the fixture stub reads it
+     */
+    public PaRun start(String patientId, String serviceCode, String stubScenario) {
         CoveragePolicy policy = policies.find(serviceCode).orElseThrow(() -> new UnknownServiceException(serviceCode));
         PaRun run = new PaRun(UUID.randomUUID(), patientId, policy.service(), clock.instant());
         store.save(run);
@@ -107,30 +115,40 @@ public class PriorAuthWorkflow {
             run.moveTo(PaState.PREFILL, "Pre-filling the payer questionnaire (DTR) with " + prefiller.name(),
                     clock.instant());
             Questionnaire questionnaire = questionnaires.get(card.questionnaireUrl());
-            AnswerSet proposed;
+            String rawOutput;
             try {
-                proposed = prefiller.prefill(new PrefillRequest(patientId, policy.service(), questionnaire, today()));
-                if (proposed == null) {
-                    throw new IllegalStateException("pre-filler returned no answer set");
+                rawOutput = prefiller.prefill(new PrefillRequest(patientId, policy.service(), questionnaire, today(),
+                        AnswerSchema.forQuestionnaire(questionnaire), stubScenario));
+                if (rawOutput == null) {
+                    throw new IllegalStateException("pre-filler returned no output");
                 }
             } catch (RuntimeException e) {
                 // A failed model step degrades to manual entry; it never fails the request.
                 log.warn("Pre-fill failed for run {}: {}", run.id(), e.toString());
-                run.setPrefill(new PaRun.Prefill(prefiller.name(), AnswerSet.empty(), e.getMessage()));
-                run.setIssues(validate(questionnaire, AnswerSet.empty()));
+                run.setPrefill(new PaRun.Prefill(prefiller.name(), AnswerSet.empty(), e.getMessage(), null));
+                run.setIssues(gate.check(AnswerSet.empty(), questionnaire));
                 run.moveTo(PaState.HUMAN_REVIEW, "Pre-fill failed (" + e.getMessage()
                         + "); falling back to manual entry", clock.instant());
                 return run;
             }
-            run.setPrefill(new PaRun.Prefill(prefiller.name(), proposed, null));
 
-            run.moveTo(PaState.VALIDATION, "Validating " + proposed.answers().size() + " proposed answer(s)",
-                    clock.instant());
-            List<ValidationIssue> issues = validate(questionnaire, proposed);
-            run.setIssues(issues);
-            run.moveTo(PaState.HUMAN_REVIEW, issues.isEmpty()
-                    ? "Answers valid; awaiting clinician review"
-                    : issues.size() + " issue(s) to resolve; awaiting clinician review", clock.instant());
+            run.moveTo(PaState.VALIDATION, "Checking model output against the answer schema, the questionnaire "
+                    + "and citation rules", clock.instant());
+            ValidationGate.Result result = gate.inspectModelOutput(rawOutput, questionnaire);
+            run.setPrefill(new PaRun.Prefill(prefiller.name(), result.answers(), null, cap(rawOutput)));
+            if (!result.parsed()) {
+                // Rejected wholesale: nothing half-parsed is shown as a proposal.
+                List<ValidationIssue> issues = new ArrayList<>(result.issues());
+                issues.addAll(gate.check(AnswerSet.empty(), questionnaire));
+                run.setIssues(issues);
+                run.moveTo(PaState.HUMAN_REVIEW, "Validation gate rejected the model output ("
+                        + result.issues().getFirst().message() + "); falling back to manual entry", clock.instant());
+                return run;
+            }
+            run.setIssues(result.issues());
+            run.moveTo(PaState.HUMAN_REVIEW, result.issues().isEmpty()
+                    ? result.answers().answers().size() + " proposed answer(s) passed the gate; awaiting clinician review"
+                    : result.issues().size() + " issue(s) flagged; awaiting clinician review", clock.instant());
             return run;
         }
     }
@@ -143,7 +161,7 @@ public class PriorAuthWorkflow {
                 throw new RunStateConflictException("Run " + runId + " is " + run.state() + ", not awaiting review");
             }
             Questionnaire questionnaire = questionnaires.get(run.coverage().questionnaireUrl());
-            List<ValidationIssue> issues = validate(questionnaire, confirmed);
+            List<ValidationIssue> issues = gate.check(confirmed, questionnaire);
             if (!issues.isEmpty()) {
                 run.setIssues(issues);
                 throw new InvalidAnswersException(issues);
@@ -199,15 +217,10 @@ public class PriorAuthWorkflow {
         return policies;
     }
 
-    /** Structural (Bean Validation) then semantic (against the questionnaire). */
-    private List<ValidationIssue> validate(Questionnaire questionnaire, AnswerSet answers) {
-        List<ValidationIssue> issues = new ArrayList<>();
-        beanValidator.validate(answers).forEach(v -> issues.add(
-                new ValidationIssue(null, "invalid", v.getPropertyPath() + " " + v.getMessage())));
-        if (issues.isEmpty()) {
-            issues.addAll(answerValidator.validate(questionnaire, answers));
-        }
-        return issues;
+    private static String cap(String rawOutput) {
+        return rawOutput.length() <= MAX_RAW_OUTPUT_CHARS
+                ? rawOutput
+                : rawOutput.substring(0, MAX_RAW_OUTPUT_CHARS) + "\n… [truncated]";
     }
 
     private LocalDate today() {

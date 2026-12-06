@@ -22,8 +22,14 @@ public final class PaRun {
     public record Transition(PaState from, PaState to, Instant at, String note) {
     }
 
-    /** What the PREFILL step produced, and by whom. */
-    public record Prefill(String source, AnswerSet answers, String error) {
+    /**
+     * What the PREFILL step produced, and by whom.
+     *
+     * @param answers   what survived the validation gate (empty if the output was rejected)
+     * @param error     set when the step threw instead of returning output
+     * @param rawOutput the step's output exactly as returned, capped in size
+     */
+    public record Prefill(String source, AnswerSet answers, String error, String rawOutput) {
     }
 
     /** The outgoing PAS bundle as sent, plus non-blocking validation warnings. */
