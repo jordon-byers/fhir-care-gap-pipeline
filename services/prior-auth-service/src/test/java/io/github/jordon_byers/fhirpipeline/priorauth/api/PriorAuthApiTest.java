@@ -89,6 +89,28 @@ class PriorAuthApiTest {
     }
 
     @Test
+    void reportsManualEntryWithNoStubScenariosByDefault() throws Exception {
+        mvc.perform(get("/api/prior-auth/prefiller"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("none (manual entry)"))
+                .andExpect(jsonPath("$.stubScenarios", hasSize(0)));
+    }
+
+    @Test
+    void listsOnePatientsRuns() throws Exception {
+        String patient = "patient-" + System.nanoTime();
+        mvc.perform(post("/api/prior-auth/runs").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"patientId\": \"%s\", \"serviceCode\": \"cgm\"}".formatted(patient)))
+                .andExpect(status().isCreated());
+        startGlp1Run();
+
+        mvc.perform(get("/api/prior-auth/runs").param("patientId", patient))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].patientId").value(patient));
+    }
+
+    @Test
     void mapsRequestErrorsToStatusCodes() throws Exception {
         mvc.perform(post("/api/prior-auth/runs").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"patientId\": \"p\", \"serviceCode\": \"nope\"}"))

@@ -213,6 +213,15 @@ public class PriorAuthWorkflow {
         return store.recent(limit);
     }
 
+    public List<PaRun> recent(int limit, String patientId) {
+        return store.recent(limit, patientId);
+    }
+
+    /** The active pre-filler's display name, e.g. a model name or "none (manual entry)". */
+    public String prefillerName() {
+        return prefiller.name();
+    }
+
     public CoveragePolicies policies() {
         return policies;
     }

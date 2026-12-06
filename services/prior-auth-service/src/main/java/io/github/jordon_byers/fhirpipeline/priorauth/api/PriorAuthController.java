@@ -1,6 +1,7 @@
 package io.github.jordon_byers.fhirpipeline.priorauth.api;
 
 import io.github.jordon_byers.fhirpipeline.priorauth.coverage.CoveragePolicy;
+import io.github.jordon_byers.fhirpipeline.priorauth.prefill.FixturePrefiller;
 import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.AnswerSet;
 import io.github.jordon_byers.fhirpipeline.priorauth.questionnaire.QuestionnaireRegistry;
 import io.github.jordon_byers.fhirpipeline.priorauth.workflow.PaRun;
@@ -12,12 +13,14 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -43,12 +46,29 @@ public class PriorAuthController {
         }
     }
 
+    /**
+     * @param stubScenarios what {@link StartRun#stubScenario()} accepts; empty unless the fixture stub is active
+     */
+    public record PrefillerView(String name, List<String> stubScenarios) {
+    }
+
     private final PriorAuthWorkflow workflow;
     private final QuestionnaireRegistry questionnaires;
+    private final PrefillerView prefiller;
 
-    public PriorAuthController(PriorAuthWorkflow workflow, QuestionnaireRegistry questionnaires) {
+    public PriorAuthController(PriorAuthWorkflow workflow, QuestionnaireRegistry questionnaires,
+            ObjectProvider<FixturePrefiller> stub) {
         this.workflow = workflow;
         this.questionnaires = questionnaires;
+        this.prefiller = new PrefillerView(workflow.prefillerName(), stub.getIfAvailable() == null
+                ? List.of()
+                : Arrays.stream(FixturePrefiller.Scenario.values()).map(FixturePrefiller.Scenario::code).toList());
+    }
+
+    /** Which pre-filler runs the PREFILL step, so the inspector can label it and offer stub scenarios. */
+    @GetMapping("/prefiller")
+    public PrefillerView prefiller() {
+        return prefiller;
     }
 
     /** The orderable services and their CRD answers. */
@@ -73,9 +93,10 @@ public class PriorAuthController {
         return ResponseEntity.created(URI.create("/api/prior-auth/runs/" + run.id())).body(view(run));
     }
 
+    /** The 50 newest runs, optionally only one patient's. */
     @GetMapping("/runs")
-    public List<RunView.Summary> recent() {
-        return workflow.recent(50).stream().map(RunView.Summary::of).toList();
+    public List<RunView.Summary> recent(@RequestParam(required = false) String patientId) {
+        return workflow.recent(50, patientId).stream().map(RunView.Summary::of).toList();
     }
 
     @GetMapping("/runs/{id}")

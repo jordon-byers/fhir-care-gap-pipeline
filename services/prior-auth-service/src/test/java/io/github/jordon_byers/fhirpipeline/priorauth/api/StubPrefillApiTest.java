@@ -3,6 +3,7 @@ package io.github.jordon_byers.fhirpipeline.priorauth.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,6 +39,15 @@ class StubPrefillApiTest {
                 .andExpect(jsonPath("$.state").value("HUMAN_REVIEW"))
                 .andExpect(jsonPath("$.prefill.source").value("fixture stub"))
                 .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    void advertisesTheStubAndItsScenarios() throws Exception {
+        mvc.perform(get("/api/prior-auth/prefiller"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("fixture stub"))
+                .andExpect(jsonPath("$.stubScenarios[0]").value("complete"))
+                .andExpect(jsonPath("$.stubScenarios", hasSize(8)));
     }
 
     @Test

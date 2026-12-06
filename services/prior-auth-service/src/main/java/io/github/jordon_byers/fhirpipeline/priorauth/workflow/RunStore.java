@@ -28,7 +28,13 @@ public class RunStore {
     }
 
     public List<PaRun> recent(int limit) {
+        return recent(limit, null);
+    }
+
+    /** Newest first; only that patient's runs when {@code patientId} is non-null. */
+    public List<PaRun> recent(int limit, String patientId) {
         return runs.values().stream()
+                .filter(run -> patientId == null || run.patientId().equals(patientId))
                 .sorted(Comparator.comparing(PaRun::createdAt).reversed())
                 .limit(limit)
                 .toList();
