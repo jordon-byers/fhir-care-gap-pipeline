@@ -96,13 +96,17 @@ is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
       validated with HAPI; mock payer adjudication; REST API.
 
 **M2 — Validation gate + stubbed LLM** *(built with AI)*
-- [ ] Structural and semantic validation of pre-fill output; fixture-backed
-      stub pre-filler, including deliberately malformed output that must
-      route to human review.
-- [ ] Load the payer questionnaires into the FHIR validator so the outgoing
+- [x] `ValidationGate`: the pre-filler returns raw text and the runtime
+      parses it strictly against a JSON Schema generated from the answer
+      records, limited to that questionnaire's link ids. Unparseable output is
+      rejected wholesale; parsed output gets structural, questionnaire and
+      citation checks. Every failure routes to human review.
+- [x] Fixture stub pre-filler (`stub-prefill` profile) with scenarios that
+      mimic model failures: partial, fenced, malformed JSON, schema
+      violation, hallucinated item, no evidence, timeout.
+- [x] Payer questionnaires loaded into the FHIR validator, so the outgoing
       `QuestionnaireResponse` is checked against its `Questionnaire`
-      independently of `AnswerValidator` (today the validator warns that it
-      can't resolve the questionnaire).
+      independently of `AnswerValidator`.
 
 **M3 — Run inspector in the Synthea Explorer** *(built with AI)*
 - [ ] Order a prior auth from a patient's timeline; review and confirm

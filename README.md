@@ -94,7 +94,7 @@ Variables):
 | `services/ingestion-service` | Cloud Run service: GCS event → HAPI parse/validate → idempotent PUT rewrite → FHIR store, with retry/backoff |
 | `services/gap-analysis-service` | Cloud Run service: Pub/Sub → measure SQL on BigQuery → gap upserts into PostgreSQL (owns the schema via Flyway) → DetectedIssue write-back to the FHIR store |
 | `services/care-gap-api` | Read-only REST API over the operational store (`/api/gaps`, `/api/gaps/summary`, `/api/measures`, `/api/runs`) |
-| `services/prior-auth-service` | Prior-authorization workbench (W7): a simplified CMS-0057-F CRD → DTR → PAS flow as a bounded state machine with a mock payer; local only for now (`mvn spring-boot:run`, port 8085) |
+| `services/prior-auth-service` | Prior-authorization workbench (W7): a simplified CMS-0057-F CRD → DTR → PAS flow as a bounded state machine with a mock payer; local only for now (`mvn spring-boot:run`, port 8085; add `-Dspring-boot.run.profiles=stub-prefill` for the fixture model stub) |
 | `dashboard/` | Angular 20 dashboard (stat tiles, gap table, run history); nginx container with runtime API URL injection |
 | `measures/` | Simplified HEDIS-style measure SQL (BigQuery) |
 | `infra/` | Terraform: `modules/` (fhir-store, ingestion, analytics, operational-db, serving) + `envs/dev` |

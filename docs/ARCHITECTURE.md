@@ -285,10 +285,17 @@ Decisions:
   chart and cites the records it used. Coverage checks and adjudication are
   deterministic Java policies, so every denial carries a rule-based reason,
   as CMS-0057-F requires. A clinician confirms the answers before submission.
-- **Validation gates before anything executes.** Answers are Java records
-  with Bean Validation, then checked against the `Questionnaire` (known link
-  ids, value types, required items). Model output that fails either check
-  routes the run to human review instead of failing it.
+- **Validation gates before anything executes.** The pre-filler returns the
+  model's raw text, never parsed objects, so no path skips the gate. The
+  runtime parses it strictly (unknown fields, coerced scalars, non-ISO dates
+  and trailing text are errors) against a JSON Schema generated from the
+  answer records and limited to that questionnaire's link ids. Output that
+  doesn't parse is rejected wholesale; nothing half-parsed is shown. Parsed
+  answers then get Bean Validation, checks against the `Questionnaire`
+  (known link ids, value types, required items) and citation checks. Every
+  failure, including the model call throwing, routes the run to human review
+  with the reason instead of failing it. A fixture stub (`stub-prefill`
+  profile) plays each failure on demand for tests, demos and evals.
 - **Full HAPI validation here, parse-only in ingestion.** Ingestion is
   high-volume and the FHIR store validates on write, so §2.5 deliberately
   skips profile validation. Prior-auth submissions are low-volume and leave
