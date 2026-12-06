@@ -91,7 +91,7 @@ an LLM pre-fills the payer questionnaire and deterministic rules decide.
 is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
 
 **M1 — Deterministic core** *(built with AI)*
-- [ ] State machine with enforced transitions; CRD coverage policies;
+- [x] State machine with enforced transitions; CRD coverage policies;
       FHIR `Questionnaire`s; answer validation; PAS bundle built and
       validated with HAPI; mock payer adjudication; REST API.
 
@@ -99,6 +99,10 @@ is the owner's hands-on work (AI reviews and unblocks, doesn't write it).
 - [ ] Structural and semantic validation of pre-fill output; fixture-backed
       stub pre-filler, including deliberately malformed output that must
       route to human review.
+- [ ] Load the payer questionnaires into the FHIR validator so the outgoing
+      `QuestionnaireResponse` is checked against its `Questionnaire`
+      independently of `AnswerValidator` (today the validator warns that it
+      can't resolve the questionnaire).
 
 **M3 — Run inspector in the Synthea Explorer** *(built with AI)*
 - [ ] Order a prior auth from a patient's timeline; review and confirm
