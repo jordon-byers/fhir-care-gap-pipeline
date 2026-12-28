@@ -7,6 +7,9 @@
 --  * @run_date is a BigQuery named DATE parameter.
 --  * Streaming export appends a row per resource VERSION; the *_latest CTEs
 --    keep only the newest version of each resource.
+--  * Procedure.performed[x] is a choice type: Synthea emits performedPeriod,
+--    other sources may emit performedDateTime. Read both, dating a period by
+--    its start.
 --  * SNOMED/LOINC code lists are illustrative, not licensed HEDIS value sets.
 --  * Result contract: patient_id STRING, in_numerator BOOL, last_evidence_date DATE.
 WITH patient_latest AS (
