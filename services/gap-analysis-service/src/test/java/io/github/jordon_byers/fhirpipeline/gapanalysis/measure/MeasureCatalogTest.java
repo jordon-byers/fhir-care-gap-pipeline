@@ -24,4 +24,19 @@ class MeasureCatalogTest {
             assertThat(measure.sql()).contains("patient_id", "in_numerator", "last_evidence_date");
         });
     }
+
+    /** Synthea emits performedPeriod; a dateTime-only read silently matches no procedures. */
+    @Test
+    void procedureMeasuresReadBothPerformedChoiceTypes() {
+        assertThat(catalog.measures())
+                .filteredOn(measure -> measure.sql().contains(".Procedure`"))
+                .extracting(MeasureDefinition::id)
+                .containsExactly("BCS_MAMMOGRAPHY", "COL_SCREENING");
+        assertThat(catalog.measures())
+                .filteredOn(measure -> measure.sql().contains(".Procedure`"))
+                .allSatisfy(measure -> assertThat(measure.sql().replace(
+                                "COALESCE(pr.performed.dateTime, pr.performed.period.start)", ""))
+                        .doesNotContain("pr.performed.")
+                        .isNotEqualTo(measure.sql()));
+    }
 }

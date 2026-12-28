@@ -29,12 +29,12 @@ denominator AS (
 colonoscopy AS (
   SELECT
     pr.subject.patientId AS patient_id,
-    MAX(DATE(SAFE_CAST(pr.performed.dateTime AS TIMESTAMP))) AS last_evidence_date
+    MAX(DATE(SAFE_CAST(COALESCE(pr.performed.dateTime, pr.performed.period.start) AS TIMESTAMP))) AS last_evidence_date
   FROM procedure_latest pr
   WHERE EXISTS (
       SELECT 1 FROM UNNEST(pr.code.coding) coding
       WHERE coding.code IN ('73761001', '444783004'))  -- colonoscopy / screening colonoscopy
-    AND DATE(SAFE_CAST(pr.performed.dateTime AS TIMESTAMP))
+    AND DATE(SAFE_CAST(COALESCE(pr.performed.dateTime, pr.performed.period.start) AS TIMESTAMP))
         BETWEEN DATE_SUB(@run_date, INTERVAL 10 YEAR) AND @run_date
   GROUP BY 1
 ),
